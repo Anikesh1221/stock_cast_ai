@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StockCast AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.2/plotly.min.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><b>SC</b><span>StockCast AI</span></div>
+    <nav id="nav" aria-label="Main">
+      <a href="#overview" title="Overview"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"/></svg><span>Overview</span></a>
+      <a href="#analysis" title="Market Analysis"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 14V8M8 14V2M13 14V5"/></svg><span>Market Analysis</span></a>
+      <a href="#forecasting" title="Forecasting"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12l4-4 3 2 5-6M10 4h4v4"/></svg><span>Forecasting</span></a>
+      <a href="#model" title="Model Insights"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4h8v8H4zM6 1v3M10 1v3M6 12v3M10 12v3M1 6h3M1 10h3M12 6h3M12 10h3"/></svg><span>Model Insights</span></a>
+      <a href="#watchlist" title="Watchlist"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l1.800 3.700 4 .600-2.900 2.800.700 4L8 11.200l-3.600 1.900.700-4L2.200 6.300l4-.600z"/></svg><span>Watchlist</span></a>
+      <a href="#settings" title="Settings"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 12h12M6 2v4M10 10v4"/></svg><span>Settings</span></a>
+    </nav>
+    <button class="collapse" id="collapse" type="button">Collapse</button>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="btn menu" id="menu" type="button" aria-label="Open navigation">Menu</button>
+      <h1 id="title">Overview</h1>
+      <form id="search" class="search" role="search">
+        <input id="ticker-input" type="search" placeholder="Search ticker" list="tickers" aria-label="Stock ticker" maxlength="20" autocomplete="off">
+        <datalist id="tickers"></datalist>
+      </form>
+      <div class="status">
+        <span id="market" title="Weekday session hours only. Exchange holidays are not checked."></span>
+        <span>Updated <time id="updated">never</time></span>
+        <button class="btn primary" id="refresh" type="button">Refresh</button>
+      </div>
+    </header>
+
+    <div class="banner" id="banner" role="alert" hidden></div>
+
+    <section class="quote" aria-label="Stock summary">
+      <div class="name">
+        <h2 id="symbol">—</h2>
+        <p id="company"></p>
+      </div>
+      <dl>
+        <div><dt>Last close</dt><dd class="big" id="last-close">—</dd></div>
+        <div><dt>Data as of</dt><dd id="last-date">—</dd></div>
+        <div><dt>Day <span class="horizon">30</span> predicted</dt><dd id="end-price">—</dd></div>
+        <div><dt>Forecast change</dt><dd id="end-change">—</dd></div>
+        <div><dt>Direction</dt><dd id="direction">—</dd></div>
+        <div><dt>Forecast status</dt><dd id="state">Loading</dd></div>
+      </dl>
+    </section>
+
+    <main>
+      <section class="panel" data-views="overview forecasting">
+        <div class="panel-head">
+          <h3>Price forecast</h3>
+          <div class="ranges" id="ranges" role="group" aria-label="Chart range">
+            <button type="button" data-days="5">5D</button>
+            <button type="button" data-days="10">10D</button>
+            <button type="button" data-days="20">20D</button>
+            <button type="button" data-days="0" class="on">All</button>
+          </div>
+        </div>
+        <div class="chart-wrap"><div id="price-chart" class="chart"></div><div class="loading">Loading forecast…</div></div>
+        <p class="note"><span id="chart-note">Day 0 is the latest actual close.</span></p>
+      </section>
+
+      <section class="panel" data-views="analysis">
+        <div class="panel-head"><h3>Forecast profile</h3></div>
+        <dl class="stats">
+          <div><dt>Highest predicted</dt><dd id="max">—</dd></div>
+          <div><dt>Lowest predicted</dt><dd id="min">—</dd></div>
+          <div><dt>Average predicted</dt><dd id="avg">—</dd></div>
+          <div><dt>Days rising</dt><dd id="up-days">—</dd></div>
+        </dl>
+        <h4>Predicted day-over-day change (%)</h4>
+        <div class="chart-wrap"><div id="change-chart" class="chart short"></div><div class="loading">Loading forecast…</div></div>
+        <p class="note">All figures here are calculated from the forecast, not from market history.</p>
+      </section>
+
+      <section class="panel" data-views="overview forecasting">
+        <div class="panel-head">
+          <h3>Forecast table</h3>
+          <button class="btn" id="export" type="button" disabled>Download CSV</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th aria-sort="ascending"><button type="button" data-sort="day">Forecast day</button></th>
+              <th><button type="button" data-sort="price">Predicted close</button></th>
+              <th><button type="button" data-sort="diff">Change</button></th>
+              <th><button type="button" data-sort="change">Change %</button></th>
+            </tr></thead>
+            <tbody id="rows"><tr><td colspan="4">Loading…</td></tr></tbody>
+          </table>
+        </div>
+        <p class="note">Changes are measured against the latest actual close.</p>
+      </section>
+
+      <section class="panel" data-views="model overview">
+        <div class="panel-head"><h3>Model</h3></div>
+        <dl class="facts">
+          <div><dt>Type</dt><dd>LSTM</dd></div>
+          <div><dt>Ticker</dt><dd id="model-ticker">—</dd></div>
+          <div><dt>Horizon</dt><dd><span class="horizon">30</span> trading days</dd></div>
+          </dl>
+        <h4>Evaluation metrics</h4>
+        <dl class="facts" id="metrics"></dl>
+        <p class="note">Model output is an estimate, not investment advice.</p>
+      </section>
+
+      <section class="panel" data-views="watchlist">
+        <div class="panel-head"><h3>Watchlist</h3></div>
+        <form id="watch-form" class="inline">
+          <input id="watch-input" placeholder="Ticker" aria-label="Ticker to add" list="tickers" maxlength="20" required>
+          <button class="btn" type="submit">Add</button>
+        </form>
+        <ul id="watchlist"></ul>
+        <p class="note">Saved in this browser. A price appears once that ticker has been loaded in this session.</p>
+      </section>
+
+      <section class="panel" data-views="settings">
+        <div class="panel-head"><h3>Settings</h3></div>
+        <form id="settings" class="settings">
+          <label>Backend URL <input id="api-url" type="url" required></label>
+          <label>Auto refresh
+            <select id="interval">
+              <option value="0">Off</option>
+              <option value="60">Every minute</option>
+              <option value="300">Every 5 minutes</option>
+            </select>
+          </label>
+          <button class="btn primary" type="submit">Save</button>
+          <span id="saved" role="status"></span>
+        </form>
+      </section>
+    </main>
+  </div>
+</div>
+</body>
+</html>
