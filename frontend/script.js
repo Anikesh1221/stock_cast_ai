@@ -1,6 +1,6 @@
 'use strict';
 
-const DEFAULTS = { url: 'http://127.0.0.1:8000', interval: 0 };
+const DEFAULTS = { url: 'https://stockcast-ai.onrender.com', interval: 0 };
 const TITLES = {
   overview: 'Overview', analysis: 'Market Analysis', forecasting: 'Forecasting',
   model: 'Model Insights', watchlist: 'Watchlist', settings: 'Settings'
