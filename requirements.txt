@@ -1,9 +1,9 @@
 fastapi
 uvicorn[standard]
-yfinance
+tensorflow==2.21.0
+numpy==2.1.3
 pandas
-numpy
 scikit-learn
-tensorflow
+yfinance
 statsmodels
 joblib
